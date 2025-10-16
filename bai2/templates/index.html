@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classical Ciphers – Mã hóa Cổ điển</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <h1>Cryptography System – Hệ thống Mã hóa</h1>
+        
+        <form method="POST">
+            <div class="input-group">
+                <label for="cipherCategory">Danh mục mã hóa:</label>
+                <select id="cipherCategory" name="cipherCategory" onchange="updateCipherOptions()">
+                    <option value="classical" {% if cipher_category == 'classical' %}selected{% endif %}>Mã hóa Cổ điển</option>
+                    <option value="modern" {% if cipher_category == 'modern' %}selected{% endif %}>Mã hóa Hiện đại</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label for="cipherType">Loại mã hóa:</label>
+                <select id="cipherType" name="cipherType" onchange="updateKeyInput()">
+                    <!-- Classical cipher options -->
+                </select>
+            </div>
+            
+            <div class="input-group" id="modernTypeGroup" style="display: none;">
+                <label for="modernType">Thuật toán hiện đại:</label>
+                <select id="modernType" name="modernType" onchange="updateKeyInput()">
+                    <option value="des">DES (Data Encryption Standard)</option>
+                    <option value="aes">AES (Advanced Encryption Standard)</option>
+                    <option value="rsa">RSA (Rivest-Shamir-Adleman)</option>
+                </select>
+            </div>
+            
+            <div class="input-group">
+                <label for="inputText">Nhập văn bản:</label>
+                <textarea id="inputText" name="inputText" placeholder="Nhập văn bản cần mã hóa hoặc giải mã...">{{ input_text }}</textarea>
+            </div>
+            
+            <div class="input-group">
+                <label for="keyValue" id="keyLabel">Khóa:</label>
+                <input type="text" id="keyValue" name="keyValue" value="{{ key_value }}" placeholder="Nhập khóa">
+                <small id="keyHelp">Nhập khóa phù hợp với loại mã hóa đã chọn</small>
+            </div>
+            
+            <div class="input-group">
+                <label>Chọn chế độ:</label>
+                <div class="radio-group">
+                    <label><input type="radio" name="mode" value="encode" {% if mode == 'encode' %}checked{% endif %}> Mã hóa</label>
+                    <label><input type="radio" name="mode" value="decode" {% if mode == 'decode' %}checked{% endif %}> Giải mã</label>
+                </div>
+            </div>
+            
+            <button type="submit">Thực hiện</button>
+        </form>
+        
+        {% if error_msg %}
+        <div class="error">{{ error_msg }}</div>
+        {% endif %}
+        
+        <div class="input-group">
+            <label for="result">Kết quả:</label>
+            <textarea id="result" readonly>{{ result }}</textarea>
+            {% if result %}
+            <button onclick="navigator.clipboard.writeText('{{ result }}'); alert('Đã sao chép!')">Sao chép kết quả</button>
+            {% endif %}
+        </div>
+    </div>
+    
+    <script>
+    function updateCipherOptions() {
+        const category = document.getElementById('cipherCategory').value;
+        const cipherType = document.getElementById('cipherType');
+        const modernTypeGroup = document.getElementById('modernTypeGroup');
+        
+        if (category === 'classical') {
+            // Hiển thị classical cipher options
+            cipherType.innerHTML = `
+                <option value="caesar">Caesar Cipher</option>
+                <option value="substitution">Substitution Cipher</option>
+                <option value="affine">Affine Cipher</option>
+                <option value="vigenere">Vigenère Cipher</option>
+                <option value="hill">Hill Cipher</option>
+            `;
+            modernTypeGroup.style.display = 'none';
+        } else if (category === 'modern') {
+            // Ẩn classical options, hiện modern type selector
+            cipherType.innerHTML = '<option value="modern">Mã hóa Hiện đại</option>';
+            modernTypeGroup.style.display = 'block';
+        }
+        
+        // Cập nhật key input
+        updateKeyInput();
+    }
+    
+    function updateKeyInput() {
+        const category = document.getElementById('cipherCategory').value;
+        const type = document.getElementById('cipherType').value;
+        const modernType = document.getElementById('modernType').value;
+        const keyInput = document.getElementById('keyValue');
+        const keyHelp = document.getElementById('keyHelp');
+        
+        if (category === 'classical') {
+            switch(type) {
+                case 'caesar':
+                    keyInput.placeholder = 'Số dịch chuyển (vd: 3)';
+                    keyHelp.textContent = 'Caesar: số (-25 đến 25)';
+                    break;
+                case 'substitution':
+                    keyInput.placeholder = 'Chuỗi thay thế (vd: ZYXWVUTSRQPONMLKJIHGFEDCBA)';
+                    keyHelp.textContent = 'Substitution: chuỗi 26 ký tự';
+                    break;
+                case 'affine':
+                    keyInput.placeholder = 'a,b (vd: 5,8)';
+                    keyHelp.textContent = 'Affine: a,b (a phải nguyên tố cùng nhau với 26)';
+                    break;
+                case 'vigenere':
+                    keyInput.placeholder = 'Từ khóa (vd: SECRET)';
+                    keyHelp.textContent = 'Vigenère: từ khóa bất kỳ';
+                    break;
+                case 'hill':
+                    keyInput.placeholder = 'Ma trận (vd: 3,2,5,7)';
+                    keyHelp.textContent = 'Hill: ma trận nxn (vd: 2x2 = 4 số)';
+                    break;
+            }
+        } else if (category === 'modern') {
+            switch(modernType) {
+                case 'des':
+                    keyInput.placeholder = 'Khóa DES (vd: MYDESKEY)';
+                    keyHelp.textContent = 'DES: khóa 8 ký tự (64-bit), tự động lặp nếu ngắn';
+                    break;
+                case 'aes':
+                    keyInput.placeholder = 'Khóa AES (vd: MYAESKEY1234567)';
+                    keyHelp.textContent = 'AES: khóa 16 ký tự (128-bit), tự động lặp/cắt nếu cần';
+                    break;
+                case 'rsa':
+                    const mode = document.querySelector('input[name="mode"]:checked')?.value || 'encode';
+                    if (mode === 'encode') {
+                        keyInput.placeholder = 'Public key: n,e hoặc "generate" (vd: 123,456)';
+                        keyHelp.textContent = 'Mã hóa: Nhập public key (n,e) hoặc để trống/"generate" để tự sinh khóa';
+                    } else {
+                        keyInput.placeholder = 'Private key: n,d (vd: 123,789)';
+                        keyHelp.textContent = 'Giải mã: Nhập private key (n,d) hoặc dùng kết quả mã hóa đầy đủ';
+                    }
+                    break;
+            }
+        }
+    }
+    
+    // Khởi tạo khi load trang
+    document.addEventListener('DOMContentLoaded', function() {
+        updateCipherOptions();
+        
+        // Thêm event listener cho radio buttons
+        document.querySelectorAll('input[name="mode"]').forEach(radio => {
+            radio.addEventListener('change', updateKeyInput);
+        });
+        
+        // Đặt giá trị đã chọn từ server
+        {% if cipher_category %}
+        document.getElementById('cipherCategory').value = '{{ cipher_category }}';
+        {% endif %}
+        {% if cipher_type %}
+        setTimeout(() => {
+            document.getElementById('cipherType').value = '{{ cipher_type }}';
+            {% if modern_type %}
+            document.getElementById('modernType').value = '{{ modern_type }}';
+            {% endif %}
+            updateKeyInput();
+        }, 100);
+        {% endif %}
+    });
+    </script>
+</body>
+</html>
